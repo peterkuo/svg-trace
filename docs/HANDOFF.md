@@ -81,3 +81,11 @@ node tools/stability-smoke.mjs svg-trace --wait 180
 - 引擎目前針對單色前景（簽名、印章、線稿、單色圖示）最佳化；多色照片或漸層海報請先轉成高對比線稿再描圖，或待後續版本評估多色分層描圖選項。
 - 轉正前待補：其餘 16 語系產品內文完整翻譯與 5 角色黑盒假人驗貨（Persona QA）。
 - **下一步（由 GH 發布員接手）**：建立 `peterkuo/svg-trace` 公開倉 → 推送 `main` → 啟用 Pages（`main` 根目錄）→ 線上驗收 → 投遞 `directory-queue` 同步公開目錄。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T18:16:53.694Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/svg-trace（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/svg-trace/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs svg-trace --sync --queue` 投遞至 `webApps` 待合批收錄。
