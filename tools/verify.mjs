@@ -155,7 +155,7 @@ test('only a click checks for updates and work in progress prevents a reload', a
       port.postMessage(10);
     }};
     const navigator = {standalone:true,serviceWorker:{controller:active,register:async () => ({}), ready:Promise.resolve({active})}};
-    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', count:busy ? 1 : 0,
+    runInNewContext(read('site.js'), {document, navigator, messages, RELEASE:'v009', hasCustomImage:busy,
       matchLanguage:() => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
       location:{protocol:'https:', search:'', reload:() => reloads++}});
     assert.equal(hint.dataset.text,'updates');
@@ -329,6 +329,66 @@ test('qr.js helper must be called directly instead of QrEncode.encodeQR', () => 
   for (const file of targets) {
     assert.doesNotMatch(read(file), /\bQrEncode\.encodeQR\b/, file + ' must call QrEncode(url, ...) directly');
   }
+});
+
+test('SVG tracer engine produces smooth closed vector paths and handles edge cases', () => {
+  const tracer = createRequire(import.meta.url)('../tracer.js');
+  // 1) Solid dark square with transparent/white margin -> 1 outer loop with clean corners
+  const w = 64, h = 64;
+  const buf = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const inside = x >= 16 && x < 48 && y >= 16 && y < 48 && !(x >= 26 && x < 38 && y >= 26 && y < 38);
+    const i = (y * w + x) * 4;
+    const v = inside ? 20 : 250;
+    buf[i] = v; buf[i + 1] = v; buf[i + 2] = v; buf[i + 3] = 255;
+  }
+  const ring = tracer.traceImageData({ width: w, height: h, data: buf }, { smooth: 1, simplify: 0.8, color: '#b23428', transparent: true });
+  assert.equal(ring.paths, 2, 'donut shape should yield outer contour + inner hole');
+  assert.ok(ring.svg.includes('fill-rule="evenodd"'));
+  assert.ok(ring.svg.includes('fill="#b23428"'));
+  assert.ok(!ring.svg.includes('<rect'), 'transparent mode must omit background rect');
+
+  const solidBg = tracer.traceImageData({ width: w, height: h, data: buf }, { smooth: 1, simplify: 0.8, transparent: false, bgColor: '#ffffff' });
+  assert.ok(solidBg.svg.includes('<rect width="64" height="64" fill="#ffffff"/>'));
+
+  // 2) Invert mode swaps foreground/background without throwing
+  const inv = tracer.traceImageData({ width: w, height: h, data: buf }, { invert: true, smooth: 0, simplify: 0.5 });
+  assert.ok(inv.paths >= 1);
+
+  // 3) Blank all-white image yields zero paths cleanly
+  const blank = new Uint8ClampedArray(32 * 32 * 4).fill(255);
+  const empty = tracer.traceImageData({ width: 32, height: 32, data: blank }, { threshold: 128, smooth: 2 });
+  assert.equal(empty.paths, 0);
+  assert.equal(empty.nodes, 0);
+
+  // 4) Single isolated dust speck is removed when smooth >= 2
+  const speck = new Uint8ClampedArray(64 * 64 * 4).fill(255);
+  const si = (30 * 64 + 30) * 4;
+  speck[si] = 0; speck[si + 1] = 0; speck[si + 2] = 0; speck[si + 3] = 255;
+  const cleaned = tracer.traceImageData({ width: 64, height: 64, data: speck }, { threshold: 128, smooth: 2 });
+  assert.equal(cleaned.paths, 0, 'single dust pixel must be filtered out');
+
+  // 5) Transparent PNG alpha compositing over white works
+  const alpha = new Uint8ClampedArray(48 * 48 * 4);
+  for (let y = 12; y < 36; y++) for (let x = 12; x < 36; x++) {
+    const i = (y * 48 + x) * 4;
+    alpha[i] = 10; alpha[i + 1] = 10; alpha[i + 2] = 10; alpha[i + 3] = 255;
+  }
+  const alphaRes = tracer.traceImageData({ width: 48, height: 48, data: alpha }, { threshold: 128, smooth: 1 });
+  assert.equal(alphaRes.paths, 1);
+
+  // 6) Diagonal checkerboard saddle disambiguates into clean manifold loops
+  const checker = new Uint8ClampedArray(32 * 32 * 4).fill(255);
+  const fillBlock = (bx, by) => {
+    for (let y = by; y < by + 6; y++) for (let x = bx; x < bx + 6; x++) {
+      const i = (y * 32 + x) * 4;
+      checker[i] = 0; checker[i + 1] = 0; checker[i + 2] = 0; checker[i + 3] = 255;
+    }
+  };
+  fillBlock(8, 8);
+  fillBlock(14, 14);
+  const sad = tracer.traceImageData({ width: 32, height: 32, data: checker }, { threshold: 128, smooth: 0, simplify: 0 });
+  assert.equal(sad.paths, 2, 'diagonal touching blocks should split cleanly into 2 loops');
 });
 
 test('interactive controls with ids in index.html are wired in scripts', () => {

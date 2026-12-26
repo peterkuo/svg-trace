@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="svg-trace — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="SVG Vectorizer — convert PNG/JPG signatures, stamps, line art, and simple icons into clean, infinitely scalable SVG paths completely offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="svg-trace">
-  <meta property="og:description" content="svg-trace — a simple offline counter for phones, tablets and desktops.">
-  <title>svg-trace</title>
+  <meta property="og:title" content="SVG Vectorizer">
+  <meta property="og:description" content="Convert PNG/JPG signatures, stamps, line art, and simple icons into clean SVG paths completely offline. Zero uploads.">
+  <title>SVG Vectorizer</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./tracer.js"></script>
+  <script defer src="./samples.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -26,23 +28,175 @@
 <body>
   <main>
     <header>
-      <strong dir="ltr">svg-trace</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">SVG Vectorizer</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <small class="author-tag">· by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="source-bar" aria-label="Image source">
+      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+      <button id="uploadBtn" type="button" class="btn-upload">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+        <span data-text="uploadBtn">Upload image</span>
+      </button>
+      <div class="sample-chips" role="group" aria-label="Samples">
+        <button id="sampleSignature" type="button" class="chip" data-sample="signature" data-text="sampleSignature">Signature</button>
+        <button id="sampleSeal" type="button" class="chip" data-sample="seal" data-text="sampleSeal">Seal</button>
+        <button id="sampleGeometry" type="button" class="chip" data-sample="geometry" data-text="sampleGeometry">Icon</button>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="workspace">
+      <section class="stage-card" id="dropZone">
+        <div class="stage-toolbar">
+          <div class="seg" role="group" aria-label="View mode">
+            <button id="viewSplit" type="button" class="seg-btn" data-view="split" data-text="viewSplit">Split</button>
+            <button id="viewOriginal" type="button" class="seg-btn" data-view="original" data-text="viewOriginal">Original</button>
+            <button id="viewVector" type="button" class="seg-btn" data-view="vector" data-text="viewVector">Vector</button>
+          </div>
+          <div class="zoom-controls" dir="ltr">
+            <button id="zoomOut" type="button" class="icon-btn" aria-label="Zoom out">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+            </button>
+            <span id="zoomReadout" class="zoom-readout">100%</span>
+            <button id="zoomIn" type="button" class="icon-btn" aria-label="Zoom in">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button id="zoomFit" type="button" class="btn-fit" data-text="zoomFit">Fit</button>
+          </div>
+        </div>
+
+        <div class="preview-grid" id="previewGrid" data-mode="split">
+          <figure class="pane" id="paneOriginal">
+            <figcaption data-text="labelOriginal">Original</figcaption>
+            <div class="viewport" id="origViewport">
+              <div class="pan-layer" id="origLayer">
+                <canvas id="origCanvas"></canvas>
+              </div>
+            </div>
+          </figure>
+          <figure class="pane" id="paneVector">
+            <figcaption data-text="labelVector">Vector SVG</figcaption>
+            <div class="viewport checker" id="vecViewport">
+              <div class="pan-layer" id="vecLayer">
+                <div id="vecOutput" class="svg-output"></div>
+              </div>
+              <p id="emptyNotice" class="empty-notice" data-text="emptyTrace" hidden>No foreground detected — try adjusting the threshold or invert.</p>
+            </div>
+          </figure>
+        </div>
+
+        <div class="stats-bar">
+          <span class="stat"><span data-text="statPaths">Paths</span> <b id="statPaths" dir="ltr">0</b></span>
+          <span class="stat"><span data-text="statNodes">Nodes</span> <b id="statNodes" dir="ltr">0</b></span>
+          <span class="stat"><span data-text="statSize">Size</span> <b id="statSize" dir="ltr">0 B</b></span>
+          <span class="stat"><span data-text="statTime">Time</span> <b id="statTime" dir="ltr">0 ms</b></span>
+          <span class="privacy-inline" data-text="privacyNote">100% local processing. Images never leave your device.</span>
+        </div>
+
+        <div id="dropOverlay" class="drop-overlay" hidden>
+          <svg class="ico-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+          <span data-text="dropHint">Drop PNG, JPG, or paste image here</span>
+        </div>
+      </section>
+
+      <aside class="controls-card" aria-label="Vectorization settings">
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <label for="thresholdRange" data-text="ctrlThreshold">Threshold</label>
+            <span class="ctrl-right">
+              <output id="thresholdVal" for="thresholdRange" dir="ltr">160</output>
+              <button id="autoThreshold" type="button" class="mini-btn" data-text="ctrlAuto">Auto</button>
+              <button id="invertBtn" type="button" class="mini-btn" aria-pressed="false" data-text="ctrlInvert">Invert</button>
+            </span>
+          </div>
+          <input id="thresholdRange" type="range" min="1" max="254" step="1" value="160">
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <label for="smoothRange" data-text="ctrlSmooth">Denoise &amp; Smooth</label>
+            <output id="smoothVal" for="smoothRange" dir="ltr">2</output>
+          </div>
+          <input id="smoothRange" type="range" min="0" max="5" step="1" value="2">
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <label for="simplifyRange" data-text="ctrlSimplify">Simplify</label>
+            <output id="simplifyVal" for="simplifyRange" dir="ltr">1.2</output>
+          </div>
+          <input id="simplifyRange" type="range" min="0" max="4" step="0.1" value="1.2">
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <span class="ctrl-label" data-text="ctrlColor">Ink color</span>
+            <output id="colorHex" dir="ltr">#1f2622</output>
+          </div>
+          <div class="color-row">
+            <button id="swatchInk" type="button" class="swatch active" data-color="#1f2622" aria-label="Ink"></button>
+            <button id="swatchSeal" type="button" class="swatch" data-color="#b23428" aria-label="Seal Red"></button>
+            <button id="swatchNavy" type="button" class="swatch" data-color="#1f4260" aria-label="Navy"></button>
+            <button id="swatchForest" type="button" class="swatch" data-color="#345747" aria-label="Forest"></button>
+            <label class="color-picker-wrap" for="colorInput">
+              <input id="colorInput" type="color" value="#1f2622" aria-label="Custom color">
+              <span data-text="ctrlCustomColor">Custom</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ctrl-group row-inline">
+          <span class="ctrl-label" data-text="ctrlBg">Background</span>
+          <div class="seg seg-bg" role="group" aria-label="Background">
+            <button id="bgTransparent" type="button" class="seg-btn active" aria-pressed="true" data-text="bgTransparent">Transparent</button>
+            <button id="bgWhite" type="button" class="seg-btn" aria-pressed="false" data-text="bgWhite">White</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="copySvg" type="button" class="btn-secondary">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            <span data-text="btnCopy">Copy SVG</span>
+          </button>
+          <button id="downloadSvg" type="button" class="btn-primary">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-4-4m4 4 4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+            <span data-text="btnDownload">Download .svg</span>
+          </button>
+        </div>
+
+        <div class="sub-actions">
+          <button id="resetBtn" type="button" class="link-btn" data-text="btnReset">Reset</button>
+          <span class="file-name" id="fileName" dir="ltr">signature-sample</span>
+        </div>
+      </aside>
+    </div>
+
+    <details id="codePanel" class="code-panel">
+      <summary data-text="codeSummary">View SVG code</summary>
+      <div class="code-inner">
+        <textarea id="svgCode" readonly spellcheck="false" dir="ltr" aria-label="SVG source code"></textarea>
+      </div>
+    </details>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <p data-text="guideIntro"></p>
+    <p data-text="guideTips"></p>
+    <p class="privacy-box" data-text="guidePrivacy"></p>
+    <button id="shareTool" type="button" class="share-btn" data-text="shareTool">Share tool link</button>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -72,6 +226,7 @@
       </div>
     </footer>
   </dialog>
+
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 </body>
 </html>

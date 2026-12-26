@@ -5,98 +5,953 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="svg-trace — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="SVG Vectorizer — convert PNG/JPG signatures, stamps, line art, and simple icons into clean, infinitely scalable SVG paths completely offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="svg-trace">
-  <meta property="og:description" content="svg-trace — a simple offline counter for phones, tablets and desktops.">
-  <title>svg-trace</title>
+  <meta property="og:title" content="SVG Vectorizer">
+  <meta property="og:description" content="Convert PNG/JPG signatures, stamps, line art, and simple icons into clean SVG paths completely offline. Zero uploads.">
+  <title>SVG Vectorizer</title>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
-/* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efece3;
+  --ink: #232a25;
+  --soft: #5f6660;
+  --accent: #345747;
+  --accent-hover: #294638;
+  --accent-ink: #fffef9;
+  --line: #dcdad0;
+  --line-strong: #c8c5b8;
+  --radius: 12px;
+  --radius-sm: 9px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+  :root { --top-gap: clamp(28px, 4.5svh, 52px); }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 20px; }
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:max(7.4rem,112px); max-width:none; white-space:nowrap }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
 
-#update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+* { box-sizing: border-box; }
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { position:fixed; inset:auto auto calc(env(safe-area-inset-bottom,0px) + 18px) 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { opacity:1 }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+main {
+  width: min(100%, 72rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Header */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.brand strong {
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.meta-inline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--soft);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.2;
+}
+button:hover, select:hover { background: var(--surface-alt); }
+button:active { filter: brightness(0.94); }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+#language {
+  min-width: max(6.8rem, 108px);
+  max-width: 11rem;
+  font-size: 0.92rem;
+  padding-inline: 10px;
+}
+#help {
+  width: var(--tap-min);
+  padding: 0;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ico-lg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Source strip */
+.source-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-upload {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  font-weight: 560;
+  font-size: 0.94rem;
+}
+.sample-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chip {
+  font-size: 0.9rem;
+  background: transparent;
+  border-color: var(--line);
+  color: var(--soft);
+  padding-inline: 12px;
+}
+.chip.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+/* Workspace layout */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+@media (min-width: 920px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 21.5rem;
+    gap: 14px;
+  }
+}
+
+.stage-card, .controls-card, .code-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.stage-card {
+  position: relative;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stage-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.seg {
+  display: inline-flex;
+  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line);
+}
+.seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.88rem;
+  padding: 6px 11px;
+  min-height: 40px;
+  min-width: 44px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.seg-btn:hover { background: #e6e3d8; color: var(--ink); }
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #00000014;
+}
+
+.zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.icon-btn {
+  width: var(--tap-min);
+  padding: 0;
+  min-height: 44px;
+}
+.btn-fit {
+  font-size: 0.88rem;
+  padding: 6px 10px;
+  min-height: 44px;
+}
+.zoom-readout {
+  min-width: 3.4rem;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Preview grid */
+.preview-grid {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.preview-grid[data-mode="split"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 560px) {
+  .preview-grid[data-mode="split"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview-grid[data-mode="split"] .viewport {
+    height: clamp(168px, 27vh, 230px);
+  }
+}
+.preview-grid[data-mode="original"] #paneVector { display: none; }
+.preview-grid[data-mode="vector"] #paneOriginal { display: none; }
+.preview-grid[data-mode="original"],
+.preview-grid[data-mode="vector"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pane {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.pane figcaption {
+  font-size: 0.82rem;
+  color: var(--soft);
+  font-weight: 560;
+  padding-inline: 2px;
+}
+
+.viewport {
+  position: relative;
+  height: clamp(230px, 42vh, 430px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #faf9f4;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.viewport.dragging { cursor: grabbing; }
+.viewport.checker {
+  background-color: #f3f1ea;
+  background-image: conic-gradient(#e5e2d8 25%, transparent 0 50%, #e5e2d8 0 75%, transparent 0);
+  background-size: 16px 16px;
+}
+.viewport.solid-bg {
+  background: #ffffff;
+}
+
+.pan-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center center;
+  will-change: transform;
+  padding: 14px;
+}
+#origCanvas, .svg-output svg {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+.svg-output {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-notice {
+  position: relative;
+  z-index: 2;
+  max-width: 18rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--soft);
+  background: #fffef9eb;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin: 0;
+  pointer-events: none;
+}
+.empty-notice[hidden] { display: none; }
+
+/* Stats bar */
+.stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  color: var(--soft);
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.stat b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.2ch;
+}
+.privacy-inline {
+  margin-inline-start: auto;
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+@media (max-width: 680px) {
+  .privacy-inline { margin-inline-start: 0; width: 100%; }
+}
+
+/* Drag overlay */
+.drop-overlay {
+  position: absolute;
+  inset: 8px;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  background: #f5f3eceb;
+  color: var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  z-index: 10;
+  pointer-events: none;
+}
+.drop-overlay[hidden] { display: none; }
+
+/* Controls card */
+.controls-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ctrl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.ctrl-head label, .ctrl-label {
+  font-weight: 560;
+  color: var(--ink);
+}
+.ctrl-head output {
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+  font-size: 0.88rem;
+  min-width: 3ch;
+  text-align: end;
+}
+.ctrl-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mini-btn {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 9px;
+  font-size: 0.82rem;
+  border-radius: 7px;
+  background: var(--surface-alt);
+}
+.mini-btn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+@media (max-width: 919px) {
+  .mini-btn { min-height: 44px; padding-inline: 11px; }
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+@media (max-width: 919px) {
+  input[type="range"] { height: 44px; }
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px #00000033;
+}
+input[type="range"]::-moz-range-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px #00000033;
+}
+
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.swatch {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  position: relative;
+}
+.swatch[data-color="#1f2622"] { background: #1f2622; }
+.swatch[data-color="#b23428"] { background: #b23428; }
+.swatch[data-color="#1f4260"] { background: #1f4260; }
+.swatch[data-color="#345747"] { background: #345747; }
+.swatch:hover { filter: brightness(1.08); }
+.swatch.active {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+
+.color-picker-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.84rem;
+  color: var(--soft);
+  cursor: pointer;
+}
+.color-picker-wrap input[type="color"] {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.row-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.seg-bg .seg-btn { padding-inline: 12px; }
+
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 8px;
+  margin-top: 2px;
+}
+.btn-secondary {
+  background: var(--surface-alt);
+  border-color: var(--line-strong);
+  font-weight: 600;
+  font-size: 0.94rem;
+  min-height: 48px;
+}
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 0.94rem;
+  min-height: 48px;
+}
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.sub-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.86rem;
+  padding: 6px 8px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link-btn:hover { background: var(--surface-alt); color: var(--ink); }
+.file-name {
+  font-size: 0.8rem;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 12rem;
+}
+
+/* Code panel */
+.code-panel summary {
+  padding: 12px 14px;
+  min-height: 46px;
+  display: list-item;
+  font-weight: 560;
+  font-size: 0.92rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+.code-inner {
+  padding: 0 14px 14px;
+}
+#svgCode {
+  width: 100%;
+  min-height: 150px;
+  resize: vertical;
+  font: 0.82rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+}
+
+/* Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+dialog h2 { margin: 0; font-size: 1.2rem; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+dialog p { margin: 0.35rem 0 0.65rem; font-size: 0.94rem; }
+#close { width: 44px; padding: 0; font-size: 1.35rem; }
+.privacy-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 0.88rem;
+}
+.share-btn {
+  width: 100%;
+  margin: 4px 0 10px;
+  background: var(--surface-alt);
+  border-color: var(--line-strong);
+  font-weight: 560;
+}
+
+#offline {
+  display: flex;
+  width: 100%;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-alt);
+  border-color: var(--line-strong);
+  flex-wrap: wrap;
+}
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.82rem; }
+
+/* History */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--soft); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); border: 1px solid var(--line); text-decoration: none; padding: 8px 12px; border-radius: 10px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
   <main>
     <header>
-      <strong dir="ltr">svg-trace</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="brand">
+        <strong id="appTitle" data-text="appTitle">SVG Vectorizer</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <small class="author-tag">· by TaiOne</small>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
+
+    <section class="source-bar" aria-label="Image source">
+      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+      <button id="uploadBtn" type="button" class="btn-upload">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+        <span data-text="uploadBtn">Upload image</span>
+      </button>
+      <div class="sample-chips" role="group" aria-label="Samples">
+        <button id="sampleSignature" type="button" class="chip" data-sample="signature" data-text="sampleSignature">Signature</button>
+        <button id="sampleSeal" type="button" class="chip" data-sample="seal" data-text="sampleSeal">Seal</button>
+        <button id="sampleGeometry" type="button" class="chip" data-sample="geometry" data-text="sampleGeometry">Icon</button>
+      </div>
     </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="workspace">
+      <section class="stage-card" id="dropZone">
+        <div class="stage-toolbar">
+          <div class="seg" role="group" aria-label="View mode">
+            <button id="viewSplit" type="button" class="seg-btn" data-view="split" data-text="viewSplit">Split</button>
+            <button id="viewOriginal" type="button" class="seg-btn" data-view="original" data-text="viewOriginal">Original</button>
+            <button id="viewVector" type="button" class="seg-btn" data-view="vector" data-text="viewVector">Vector</button>
+          </div>
+          <div class="zoom-controls" dir="ltr">
+            <button id="zoomOut" type="button" class="icon-btn" aria-label="Zoom out">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+            </button>
+            <span id="zoomReadout" class="zoom-readout">100%</span>
+            <button id="zoomIn" type="button" class="icon-btn" aria-label="Zoom in">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button id="zoomFit" type="button" class="btn-fit" data-text="zoomFit">Fit</button>
+          </div>
+        </div>
+
+        <div class="preview-grid" id="previewGrid" data-mode="split">
+          <figure class="pane" id="paneOriginal">
+            <figcaption data-text="labelOriginal">Original</figcaption>
+            <div class="viewport" id="origViewport">
+              <div class="pan-layer" id="origLayer">
+                <canvas id="origCanvas"></canvas>
+              </div>
+            </div>
+          </figure>
+          <figure class="pane" id="paneVector">
+            <figcaption data-text="labelVector">Vector SVG</figcaption>
+            <div class="viewport checker" id="vecViewport">
+              <div class="pan-layer" id="vecLayer">
+                <div id="vecOutput" class="svg-output"></div>
+              </div>
+              <p id="emptyNotice" class="empty-notice" data-text="emptyTrace" hidden>No foreground detected — try adjusting the threshold or invert.</p>
+            </div>
+          </figure>
+        </div>
+
+        <div class="stats-bar">
+          <span class="stat"><span data-text="statPaths">Paths</span> <b id="statPaths" dir="ltr">0</b></span>
+          <span class="stat"><span data-text="statNodes">Nodes</span> <b id="statNodes" dir="ltr">0</b></span>
+          <span class="stat"><span data-text="statSize">Size</span> <b id="statSize" dir="ltr">0 B</b></span>
+          <span class="stat"><span data-text="statTime">Time</span> <b id="statTime" dir="ltr">0 ms</b></span>
+          <span class="privacy-inline" data-text="privacyNote">100% local processing. Images never leave your device.</span>
+        </div>
+
+        <div id="dropOverlay" class="drop-overlay" hidden>
+          <svg class="ico-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+          <span data-text="dropHint">Drop PNG, JPG, or paste image here</span>
+        </div>
+      </section>
+
+      <aside class="controls-card" aria-label="Vectorization settings">
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <label for="thresholdRange" data-text="ctrlThreshold">Threshold</label>
+            <span class="ctrl-right">
+              <output id="thresholdVal" for="thresholdRange" dir="ltr">160</output>
+              <button id="autoThreshold" type="button" class="mini-btn" data-text="ctrlAuto">Auto</button>
+              <button id="invertBtn" type="button" class="mini-btn" aria-pressed="false" data-text="ctrlInvert">Invert</button>
+            </span>
+          </div>
+          <input id="thresholdRange" type="range" min="1" max="254" step="1" value="160">
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <label for="smoothRange" data-text="ctrlSmooth">Denoise &amp; Smooth</label>
+            <output id="smoothVal" for="smoothRange" dir="ltr">2</output>
+          </div>
+          <input id="smoothRange" type="range" min="0" max="5" step="1" value="2">
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <label for="simplifyRange" data-text="ctrlSimplify">Simplify</label>
+            <output id="simplifyVal" for="simplifyRange" dir="ltr">1.2</output>
+          </div>
+          <input id="simplifyRange" type="range" min="0" max="4" step="0.1" value="1.2">
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-head">
+            <span class="ctrl-label" data-text="ctrlColor">Ink color</span>
+            <output id="colorHex" dir="ltr">#1f2622</output>
+          </div>
+          <div class="color-row">
+            <button id="swatchInk" type="button" class="swatch active" data-color="#1f2622" aria-label="Ink"></button>
+            <button id="swatchSeal" type="button" class="swatch" data-color="#b23428" aria-label="Seal Red"></button>
+            <button id="swatchNavy" type="button" class="swatch" data-color="#1f4260" aria-label="Navy"></button>
+            <button id="swatchForest" type="button" class="swatch" data-color="#345747" aria-label="Forest"></button>
+            <label class="color-picker-wrap" for="colorInput">
+              <input id="colorInput" type="color" value="#1f2622" aria-label="Custom color">
+              <span data-text="ctrlCustomColor">Custom</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="ctrl-group row-inline">
+          <span class="ctrl-label" data-text="ctrlBg">Background</span>
+          <div class="seg seg-bg" role="group" aria-label="Background">
+            <button id="bgTransparent" type="button" class="seg-btn active" aria-pressed="true" data-text="bgTransparent">Transparent</button>
+            <button id="bgWhite" type="button" class="seg-btn" aria-pressed="false" data-text="bgWhite">White</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="copySvg" type="button" class="btn-secondary">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            <span data-text="btnCopy">Copy SVG</span>
+          </button>
+          <button id="downloadSvg" type="button" class="btn-primary">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m0 0-4-4m4 4 4-4M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+            <span data-text="btnDownload">Download .svg</span>
+          </button>
+        </div>
+
+        <div class="sub-actions">
+          <button id="resetBtn" type="button" class="link-btn" data-text="btnReset">Reset</button>
+          <span class="file-name" id="fileName" dir="ltr">signature-sample</span>
+        </div>
+      </aside>
+    </div>
+
+    <details id="codePanel" class="code-panel">
+      <summary data-text="codeSummary">View SVG code</summary>
+      <div class="code-inner">
+        <textarea id="svgCode" readonly spellcheck="false" dir="ltr" aria-label="SVG source code"></textarea>
+      </div>
+    </details>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <p data-text="guideIntro"></p>
+    <p data-text="guideTips"></p>
+    <p class="privacy-box" data-text="guidePrivacy"></p>
+    <button id="shareTool" type="button" class="share-btn" data-text="shareTool">Share tool link</button>
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -126,6 +981,7 @@ SOFTWARE.</pre></details>
       </div>
     </footer>
   </dialog>
+
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
 const RELEASE = 'v001';
@@ -163,7 +1019,55 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -194,7 +1098,55 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appTitle": "向量描圖器",
+    "uploadBtn": "上傳圖片",
+    "sampleSignature": "簽名",
+    "sampleSeal": "印章",
+    "sampleGeometry": "幾何",
+    "dropHint": "拖放 PNG、JPG 或直接貼上圖片",
+    "viewSplit": "並排",
+    "viewOriginal": "原圖",
+    "viewVector": "向量",
+    "labelOriginal": "原圖",
+    "labelVector": "向量 SVG",
+    "zoomOut": "縮小",
+    "zoomIn": "放大",
+    "zoomFit": "符合",
+    "statPaths": "路徑",
+    "statNodes": "節點",
+    "statSize": "大小",
+    "statTime": "耗時",
+    "ctrlThreshold": "黑白閾值",
+    "ctrlAuto": "自動",
+    "ctrlInvert": "反轉",
+    "ctrlSmooth": "雜訊平滑",
+    "ctrlSimplify": "筆畫簡化",
+    "ctrlColor": "輸出顏色",
+    "ctrlCustomColor": "自訂",
+    "ctrlBg": "背景",
+    "bgTransparent": "透明去背",
+    "bgWhite": "純白",
+    "btnReset": "重設",
+    "btnCopy": "複製 SVG",
+    "btnDownload": "下載 .svg",
+    "codeSummary": "檢視 SVG 原始碼",
+    "emptyTrace": "未偵測到前景線條，請調整閾值或切換反轉。",
+    "toastCopied": "已複製 SVG 原始碼",
+    "toastCopyFail": "複製失敗，請展開下方原始碼選取",
+    "toastDownloaded": "已下載 .svg 檔案",
+    "toastLoaded": "已載入圖片",
+    "toastInvalidImage": "無法讀取此圖片格式",
+    "toastShareCopied": "已複製工具連結",
+    "shareTool": "分享工具連結",
+    "privacyNote": "100% 本機離線處理，圖片絕不上傳伺服器。",
+    "guideIntro": "拖放、選擇或貼上 PNG、JPG、WebP 圖片（特別適合手寫簽名、印章、線稿與簡潔圖示），即可在瀏覽器即時轉換為可無限縮放的乾淨 SVG 向量圖。",
+    "guideTips": "調整「黑白閾值」（或按自動）分離筆跡，提高「雜訊平滑」去除紙紋與雜點，拖曳「筆畫簡化」精簡節點並保留銳利轉角。",
+    "guidePrivacy": "所有描圖運算皆在裝置本機完成，零上傳、免帳號，且支援離線單檔完整使用。",
+    "colorInk": "墨黑",
+    "colorSeal": "印泥紅",
+    "colorNavy": "深藍",
+    "colorForest": "森綠"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -225,7 +1177,55 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "ja": {
     "name": "日本語",
@@ -256,7 +1256,55 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "ko": {
     "name": "한국어",
@@ -287,7 +1335,55 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "es": {
     "name": "Español",
@@ -318,7 +1414,55 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "pt": {
     "name": "Português",
@@ -349,7 +1493,55 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "fr": {
     "name": "Français",
@@ -380,7 +1572,55 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "de": {
     "name": "Deutsch",
@@ -411,7 +1651,55 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "it": {
     "name": "Italiano",
@@ -442,7 +1730,55 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "ru": {
     "name": "Русский",
@@ -473,7 +1809,55 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "tr": {
     "name": "Türkçe",
@@ -504,7 +1888,55 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "ar": {
     "name": "العربية",
@@ -535,7 +1967,55 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "hi": {
     "name": "हिन्दी",
@@ -566,7 +2046,55 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "bn": {
     "name": "বাংলা",
@@ -597,7 +2125,55 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -628,7 +2204,55 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -659,7 +2283,55 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   },
   "th": {
     "name": "ไทย",
@@ -690,7 +2362,55 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appTitle": "SVG Vectorizer",
+    "uploadBtn": "Upload image",
+    "sampleSignature": "Signature",
+    "sampleSeal": "Seal",
+    "sampleGeometry": "Icon",
+    "dropHint": "Drop PNG, JPG, or paste image here",
+    "viewSplit": "Split",
+    "viewOriginal": "Original",
+    "viewVector": "Vector",
+    "labelOriginal": "Original",
+    "labelVector": "Vector SVG",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomFit": "Fit",
+    "statPaths": "Paths",
+    "statNodes": "Nodes",
+    "statSize": "Size",
+    "statTime": "Time",
+    "ctrlThreshold": "Threshold",
+    "ctrlAuto": "Auto",
+    "ctrlInvert": "Invert",
+    "ctrlSmooth": "Denoise & Smooth",
+    "ctrlSimplify": "Simplify",
+    "ctrlColor": "Ink color",
+    "ctrlCustomColor": "Custom",
+    "ctrlBg": "Background",
+    "bgTransparent": "Transparent",
+    "bgWhite": "White",
+    "btnReset": "Reset",
+    "btnCopy": "Copy SVG",
+    "btnDownload": "Download .svg",
+    "codeSummary": "View SVG code",
+    "emptyTrace": "No foreground detected — try adjusting the threshold or invert.",
+    "toastCopied": "SVG copied",
+    "toastCopyFail": "Copy failed — select code below",
+    "toastDownloaded": "Downloaded .svg",
+    "toastLoaded": "Image loaded",
+    "toastInvalidImage": "Unsupported image file",
+    "toastShareCopied": "Tool link copied",
+    "shareTool": "Share tool link",
+    "privacyNote": "100% local processing. Images never leave your device.",
+    "guideIntro": "Drop, pick, or paste any PNG, JPG, or WebP image (ideal for signatures, stamps, line art, and simple icons) to trace clean, infinitely scalable SVG paths right in your browser.",
+    "guideTips": "Adjust Threshold (or tap Auto) to isolate ink, raise Denoise & Smooth to remove paper grain and dust specks, and slide Simplify to reduce path nodes while preserving crisp corners.",
+    "guidePrivacy": "All tracing runs locally on your device. Zero uploads, zero accounts, and full offline single-HTML support.",
+    "colorInk": "Ink",
+    "colorSeal": "Seal Red",
+    "colorNavy": "Navy",
+    "colorForest": "Forest"
   }
 };
 
@@ -715,12 +2435,809 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
+// Pure local raster-to-SVG vectorization engine (zero dependencies).
+// Pipeline: grayscale composite -> optional blur/denoise -> binary mask ->
+// exact manifold crack-following contours -> signed-area speckle/pinhole filter ->
+// corner-preserving smoothing -> closed-loop RDP simplification ->
+// cubic Bezier fitting with sharp-corner preservation -> compact SVG output.
+
+(function (global) {
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function formatNum(n) {
+    const r = Math.round(n * 10) / 10;
+    if (Object.is(r, -0) || r === 0) return '0';
+    return Number.isInteger(r) ? String(r) : r.toFixed(1).replace(/\.0$/, '');
+  }
+
+  function computeGrayscale(rgba, width, height) {
+    const count = width * height;
+    const gray = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const idx = i * 4;
+      const a = rgba[idx + 3] / 255;
+      // Composite transparent pixels over crisp white so alpha PNGs trace cleanly.
+      const r = rgba[idx] * a + 255 * (1 - a);
+      const g = rgba[idx + 1] * a + 255 * (1 - a);
+      const b = rgba[idx + 2] * a + 255 * (1 - a);
+      gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+    }
+    return gray;
+  }
+
+  // Otsu automatic thresholding (0..255).
+  function otsuThreshold(gray) {
+    const hist = new Uint32Array(256);
+    const total = gray.length;
+    if (!total) return 128;
+    let sum = 0;
+    for (let i = 0; i < total; i++) {
+      const v = clamp(Math.round(gray[i]), 0, 255);
+      hist[v]++;
+      sum += v;
+    }
+    let sumB = 0;
+    let wB = 0;
+    let maxVar = -1;
+    let threshold = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (!wB) continue;
+      const wF = total - wB;
+      if (!wF) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB;
+      const mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > maxVar) {
+        maxVar = between;
+        threshold = t;
+      }
+    }
+    return threshold;
+  }
+
+  function boxBlurGray(gray, width, height, radius) {
+    if (radius <= 0) return gray;
+    const tmp = new Float32Array(gray.length);
+    const out = new Float32Array(gray.length);
+    for (let y = 0; y < height; y++) {
+      const row = y * width;
+      for (let x = 0; x < width; x++) {
+        let sum = 0;
+        let cnt = 0;
+        const x0 = Math.max(0, x - radius);
+        const x1 = Math.min(width - 1, x + radius);
+        for (let k = x0; k <= x1; k++) {
+          sum += gray[row + k];
+          cnt++;
+        }
+        tmp[row + x] = sum / cnt;
+      }
+    }
+    for (let y = 0; y < height; y++) {
+      const y0 = Math.max(0, y - radius);
+      const y1 = Math.min(height - 1, y + radius);
+      for (let x = 0; x < width; x++) {
+        let sum = 0;
+        let cnt = 0;
+        for (let k = y0; k <= y1; k++) {
+          sum += tmp[k * width + x];
+          cnt++;
+        }
+        out[y * width + x] = sum / cnt;
+      }
+    }
+    return out;
+  }
+
+  // Build padded binary mask: dimensions (w + 2) x (h + 2), outer ring guaranteed 0.
+  function buildMask(gray, width, height, threshold, invert, smooth) {
+    const pw = width + 2;
+    const ph = height + 2;
+    const blurR = smooth >= 4 ? 2 : smooth >= 2 ? 1 : 0;
+    const lum = blurR > 0 ? boxBlurGray(gray, width, height, blurR) : gray;
+    const mask = new Uint8Array(pw * ph);
+    for (let y = 0; y < height; y++) {
+      const sRow = y * width;
+      const dRow = (y + 1) * pw;
+      for (let x = 0; x < width; x++) {
+        const dark = lum[sRow + x] <= threshold;
+        mask[dRow + x + 1] = invert ? (dark ? 0 : 1) : (dark ? 1 : 0);
+      }
+    }
+    if (smooth >= 3) {
+      // Gentle 3x3 majority filter to suppress single-pixel JPEG tooth.
+      const copy = mask.slice();
+      for (let y = 1; y <= height; y++) {
+        for (let x = 1; x <= width; x++) {
+          let sum = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            const r = (y + dy) * pw + x;
+            sum += copy[r - 1] + copy[r] + copy[r + 1];
+          }
+          if (sum >= 6) mask[y * pw + x] = 1;
+          else if (sum <= 3) mask[y * pw + x] = 0;
+        }
+      }
+    }
+    return { mask, pw, ph };
+  }
+
+  // Extract directed crack-following loops keeping ink (1) strictly on the right (screen y-down).
+  // Outer loops are CW (positive signed area), hole loops are CCW (negative signed area).
+  function extractContours(mask, pw, ph) {
+    const maxV = (pw + 1) * (ph + 1);
+    const vKey = (vx, vy) => vy * (pw + 1) + vx;
+    // Direction codes: 0=East(+1,0), 1=South(0,+1), 2=West(-1,0), 3=North(0,-1)
+    const dx = [1, 0, -1, 0];
+    const dy = [0, 1, 0, -1];
+    // Outgoing edges stored by vertex: packed bitmask per vertex + edge lookup
+    const outDirs = new Uint8Array(maxV);
+    const edgeCountEstimate = [];
+
+    const hasEdge = (x, y, dir) => {
+      if (dir === 0) return y > 0 && y < ph && mask[(y) * pw + x] === 1 && mask[(y - 1) * pw + x] === 0;
+      if (dir === 1) return x > 0 && x < pw && mask[y * pw + (x - 1)] === 1 && mask[y * pw + x] === 0;
+      if (dir === 2) return x > 0 && y < ph && mask[y * pw + (x - 1)] === 0 && y > 0 && mask[(y - 1) * pw + (x - 1)] === 1;
+      if (dir === 3) return x > 0 && x < pw && y > 0 && mask[(y - 1) * pw + x] === 1 && mask[(y - 1) * pw + (x - 1)] === 0;
+      return false;
+    };
+
+    // Build exact directed boundary edges directly from every ink pixel (x,y).
+    // Ink right-hand rule (y down):
+    //   top edge (y, x -> x+1) if neighbor (x, y-1) == 0    -> dir 0 from (x, y)
+    //   right edge (x+1, y -> y+1) if neighbor (x+1, y) == 0 -> dir 1 from (x+1, y)
+    //   bottom edge (y+1, x+1 -> x) if neighbor (x, y+1) == 0 -> dir 2 from (x+1, y+1)
+    //   left edge (x, y+1 -> y) if neighbor (x-1, y) == 0   -> dir 3 from (x, y+1)
+    for (let y = 1; y < ph - 1; y++) {
+      const row = y * pw;
+      for (let x = 1; x < pw - 1; x++) {
+        if (!mask[row + x]) continue;
+        if (!mask[row - pw + x]) outDirs[vKey(x, y)] |= 1;
+        if (!mask[row + x + 1]) outDirs[vKey(x + 1, y)] |= 2;
+        if (!mask[row + pw + x]) outDirs[vKey(x + 1, y + 1)] |= 4;
+        if (!mask[row + x - 1]) outDirs[vKey(x, y + 1)] |= 8;
+      }
+    }
+
+    // Saddle disambiguation: prefer turning RIGHT (+1 mod 4) to keep diagonally touching
+    // ink corners separated into clean non-self-intersecting loops.
+    const nextDirOrder = dir => [(dir + 1) & 3, dir, (dir + 3) & 3];
+    const loops = [];
+    void hasEdge;
+    void edgeCountEstimate;
+
+    for (let vy = 1; vy < ph; vy++) {
+      const row = vy * (pw + 1);
+      for (let vx = 1; vx < pw; vx++) {
+        let bits = outDirs[row + vx];
+        while (bits) {
+          let startDir = 0;
+          if (bits & 1) startDir = 0;
+          else if (bits & 2) startDir = 1;
+          else if (bits & 4) startDir = 2;
+          else startDir = 3;
+
+          const pts = [];
+          let cx = vx;
+          let cy = vy;
+          let dir = startDir;
+          let guard = 0;
+          const maxSteps = pw * ph * 4;
+          while (guard++ < maxSteps) {
+            const k = vKey(cx, cy);
+            const bit = 1 << dir;
+            if (!(outDirs[k] & bit)) break;
+            outDirs[k] &= ~bit;
+            // Shift back by -1 so original pixel (0,0) spans [0,1]x[0,1].
+            pts.push([cx - 1, cy - 1]);
+            cx += dx[dir];
+            cy += dy[dir];
+            if (cx === vx && cy === vy && dir === startDir) break;
+            const nk = vKey(cx, cy);
+            const avail = outDirs[nk];
+            if (!avail) break;
+            const prefs = nextDirOrder(dir);
+            let picked = -1;
+            for (let i = 0; i < prefs.length; i++) {
+              if (avail & (1 << prefs[i])) {
+                picked = prefs[i];
+                break;
+              }
+            }
+            if (picked < 0) break;
+            dir = picked;
+          }
+          if (pts.length >= 4) {
+            loops.push(removeCollinear(pts));
+          }
+          bits = outDirs[row + vx];
+        }
+      }
+    }
+    return loops;
+  }
+
+  function removeCollinear(pts) {
+    const n = pts.length;
+    if (n <= 4) return pts;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[(i - 1 + n) % n];
+      const b = pts[i];
+      const c = pts[(i + 1) % n];
+      const cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+      if (cross !== 0) out.push(b);
+    }
+    return out.length >= 3 ? out : pts;
+  }
+
+  function signedArea(pts) {
+    let sum = 0;
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % n];
+      sum += a[0] * b[1] - b[0] * a[1];
+    }
+    return sum * 0.5;
+  }
+
+  // Corner-preserving Laplacian smoothing for closed polygons.
+  function smoothContour(pts, iterations, sharpCos) {
+    let cur = pts;
+    const n = cur.length;
+    if (n < 5 || iterations <= 0) return cur;
+    for (let it = 0; it < iterations; it++) {
+      const next = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const prev = cur[(i - 1 + n) % n];
+        const p = cur[i];
+        const nxt = cur[(i + 1) % n];
+        const v1x = p[0] - prev[0];
+        const v1y = p[1] - prev[1];
+        const v2x = nxt[0] - p[0];
+        const v2y = nxt[1] - p[1];
+        const l1 = Math.hypot(v1x, v1y);
+        const l2 = Math.hypot(v2x, v2y);
+        let weight = 0.5;
+        if (l1 > 0 && l2 > 0) {
+          const cos = (v1x * v2x + v1y * v2y) / (l1 * l2);
+          // Pin crisp corners so geometric shapes and seals stay sharp across iterations.
+          if (cos < sharpCos) weight = 0;
+        }
+        const mx = (prev[0] + nxt[0]) * 0.5;
+        const my = (prev[1] + nxt[1]) * 0.5;
+        next[i] = [p[0] + (mx - p[0]) * weight, p[1] + (my - p[1]) * weight];
+      }
+      cur = next;
+    }
+    return cur;
+  }
+
+  function pointToSegmentDistSq(p, a, b) {
+    const abx = b[0] - a[0];
+    const aby = b[1] - a[1];
+    const lenSq = abx * abx + aby * aby;
+    if (lenSq === 0) return (p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2;
+    let t = ((p[0] - a[0]) * abx + (p[1] - a[1]) * aby) / lenSq;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const dx = p[0] - (a[0] + t * abx);
+    const dy = p[1] - (a[1] + t * aby);
+    return dx * dx + dy * dy;
+  }
+
+  function rdpOpen(pts, tolSq) {
+    const n = pts.length;
+    if (n <= 2) return pts.slice();
+    const keep = new Uint8Array(n);
+    keep[0] = 1;
+    keep[n - 1] = 1;
+    const stack = [[0, n - 1]];
+    while (stack.length) {
+      const [lo, hi] = stack.pop();
+      let maxD = -1;
+      let idx = -1;
+      const a = pts[lo];
+      const b = pts[hi];
+      for (let i = lo + 1; i < hi; i++) {
+        const d = pointToSegmentDistSq(pts[i], a, b);
+        if (d > maxD) {
+          maxD = d;
+          idx = i;
+        }
+      }
+      if (maxD > tolSq && idx !== -1) {
+        keep[idx] = 1;
+        stack.push([lo, idx], [idx, hi]);
+      }
+    }
+    const out = [];
+    for (let i = 0; i < n; i++) if (keep[i]) out.push(pts[i]);
+    return out;
+  }
+
+  // Split closed loop at its farthest opposite pair to avoid artificial seam kinks.
+  function simplifyClosed(pts, tolerance) {
+    const n = pts.length;
+    if (tolerance <= 0 || n <= 6) return pts;
+    const tolSq = tolerance * tolerance;
+    let iA = 0;
+    let iB = Math.floor(n / 2);
+    let maxDist = -1;
+    const p0 = pts[0];
+    for (let i = 1; i < n; i++) {
+      const d = (pts[i][0] - p0[0]) ** 2 + (pts[i][1] - p0[1]) ** 2;
+      if (d > maxDist) {
+        maxDist = d;
+        iA = i;
+      }
+    }
+    maxDist = -1;
+    const pA = pts[iA];
+    for (let i = 0; i < n; i++) {
+      if (i === iA) continue;
+      const d = (pts[i][0] - pA[0]) ** 2 + (pts[i][1] - pA[1]) ** 2;
+      if (d > maxDist) {
+        maxDist = d;
+        iB = i;
+      }
+    }
+    const first = [];
+    for (let i = iA; ; i = (i + 1) % n) {
+      first.push(pts[i]);
+      if (i === iB) break;
+    }
+    const second = [];
+    for (let i = iB; ; i = (i + 1) % n) {
+      second.push(pts[i]);
+      if (i === iA) break;
+    }
+    const s1 = rdpOpen(first, tolSq);
+    const s2 = rdpOpen(second, tolSq);
+    const merged = s1.slice(0, -1).concat(s2.slice(0, -1));
+    return merged.length >= 3 ? merged : pts.slice(0, 3);
+  }
+
+  // Convert closed loop to compact SVG path using corner-preserving Catmull-Rom cubic Beziers.
+  function contourToPathData(pts, curveTension, cornerCos) {
+    const n = pts.length;
+    if (n < 3) return '';
+    const isCorner = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n];
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % n];
+      const ax = p1[0] - p0[0];
+      const ay = p1[1] - p0[1];
+      const bx = p2[0] - p1[0];
+      const by = p2[1] - p1[1];
+      const la = Math.hypot(ax, ay);
+      const lb = Math.hypot(bx, by);
+      if (la === 0 || lb === 0) {
+        isCorner[i] = 1;
+        continue;
+      }
+      const cos = (ax * bx + ay * by) / (la * lb);
+      if (cos < cornerCos) isCorner[i] = 1;
+    }
+
+    let d = `M${formatNum(pts[0][0])} ${formatNum(pts[0][1])}`;
+    if (curveTension <= 0) {
+      for (let i = 1; i < n; i++) {
+        d += `L${formatNum(pts[i][0])} ${formatNum(pts[i][1])}`;
+      }
+      return d + 'Z';
+    }
+
+    const scale = curveTension / 6;
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n];
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % n];
+      const p3 = pts[(i + 2) % n];
+      if (isCorner[i] && isCorner[(i + 1) % n]) {
+        d += i === n - 1 ? 'Z' : `L${formatNum(p2[0])} ${formatNum(p2[1])}`;
+        continue;
+      }
+      const segLen = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      const maxHandle = segLen * 0.45;
+      let t1x = isCorner[i] ? 0 : (p2[0] - p0[0]) * scale;
+      let t1y = isCorner[i] ? 0 : (p2[1] - p0[1]) * scale;
+      let t2x = isCorner[(i + 1) % n] ? 0 : (p3[0] - p1[0]) * scale;
+      let t2y = isCorner[(i + 1) % n] ? 0 : (p3[1] - p1[1]) * scale;
+
+      const l1 = Math.hypot(t1x, t1y);
+      if (l1 > maxHandle && l1 > 0) {
+        const f = maxHandle / l1;
+        t1x *= f;
+        t1y *= f;
+      }
+      const l2 = Math.hypot(t2x, t2y);
+      if (l2 > maxHandle && l2 > 0) {
+        const f = maxHandle / l2;
+        t2x *= f;
+        t2y *= f;
+      }
+
+      const cp1x = p1[0] + t1x;
+      const cp1y = p1[1] + t1y;
+      const cp2x = p2[0] - t2x;
+      const cp2y = p2[1] - t2y;
+      d += `C${formatNum(cp1x)} ${formatNum(cp1y)} ${formatNum(cp2x)} ${formatNum(cp2y)} ${formatNum(p2[0])} ${formatNum(p2[1])}`;
+    }
+    return d.endsWith('Z') ? d : d + 'Z';
+  }
+
+  function sanitizeColor(hex, fallback) {
+    const s = String(hex ?? '').trim();
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toLowerCase() : fallback;
+  }
+
+  function buildSvgString({ width, height, viewWidth, viewHeight, pathData, color, transparent, bgColor }) {
+    const fill = sanitizeColor(color, '#1e2420');
+    const bg = sanitizeColor(bgColor, '#ffffff');
+    const bgRect = transparent ? '' : `<rect width="${formatNum(viewWidth)}" height="${formatNum(viewHeight)}" fill="${bg}"/>`;
+    const body = pathData
+      ? `<path d="${pathData}" fill="${fill}" fill-rule="evenodd"/>`
+      : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${formatNum(viewWidth)} ${formatNum(viewHeight)}" width="${Math.round(width)}" height="${Math.round(height)}">${bgRect}${body}</svg>`;
+  }
+
+  function traceImageData(imageData, options = {}) {
+    const width = imageData.width;
+    const height = imageData.height;
+    const outWidth = options.outputWidth || width;
+    const outHeight = options.outputHeight || height;
+    const gray = options.gray instanceof Float32Array ? options.gray : computeGrayscale(imageData.data, width, height);
+    const threshold = clamp(Math.round(options.threshold ?? otsuThreshold(gray)), 0, 255);
+    const smooth = clamp(Math.round(options.smooth ?? 2), 0, 5);
+    const simplify = clamp(Number(options.simplify ?? 1.2), 0, 4);
+    const invert = Boolean(options.invert);
+    const transparent = options.transparent !== false;
+    const color = sanitizeColor(options.color, '#1e2420');
+    const bgColor = sanitizeColor(options.bgColor, '#ffffff');
+
+    const { mask, pw, ph } = buildMask(gray, width, height, threshold, invert, smooth);
+    const rawLoops = extractContours(mask, pw, ph);
+
+    // Scale minimum speckle area with smooth level and image size.
+    const baseMinArea = smooth === 0 ? 1 : (1 + smooth * smooth * 2.4) * Math.max(1, (width * height) / (480 * 480));
+    const smoothIters = smooth === 0 ? 0 : smooth <= 1 ? 2 : smooth <= 3 ? 3 : 4;
+    const sharpCos = smooth <= 1 ? 0.45 : smooth <= 3 ? 0.30 : 0.10;
+    const cornerCos = smooth === 0 ? 1.1 : smooth <= 1 ? 0.62 : smooth <= 3 ? 0.50 : 0.25;
+    const curveTension = smooth === 0 ? 0 : clamp(0.65 + smooth * 0.08, 0.55, 1.0);
+    const rdpTol = Math.max(0, simplify * 0.9);
+
+    const pathParts = [];
+    let totalNodes = 0;
+
+    for (let i = 0; i < rawLoops.length; i++) {
+      const loop = rawLoops[i];
+      const area = Math.abs(signedArea(loop));
+      if (area < baseMinArea) continue;
+      const smoothed = smoothIters > 0 ? smoothContour(loop, smoothIters, sharpCos) : loop;
+      const simplified = simplifyClosed(smoothed, rdpTol);
+      if (simplified.length < 3) continue;
+      const d = contourToPathData(simplified, curveTension, cornerCos);
+      if (!d) continue;
+      pathParts.push(d);
+      totalNodes += simplified.length;
+    }
+
+    const pathData = pathParts.join('');
+    const svg = buildSvgString({
+      width: outWidth,
+      height: outHeight,
+      viewWidth: width,
+      viewHeight: height,
+      pathData,
+      color,
+      transparent,
+      bgColor
+    });
+
+    return {
+      svg,
+      pathData,
+      paths: pathParts.length,
+      nodes: totalNodes,
+      bytes: typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(svg).length : svg.length,
+      threshold,
+      viewWidth: width,
+      viewHeight: height,
+      width: outWidth,
+      height: outHeight
+    };
+  }
+
+  const api = {
+    computeGrayscale,
+    otsuThreshold,
+    buildMask,
+    extractContours,
+    signedArea,
+    smoothContour,
+    simplifyClosed,
+    contourToPathData,
+    buildSvgString,
+    traceImageData
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  global.SvgTracer = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+'use strict';
+
+// Procedural local raster sample generator (zero external assets).
+// Samples are intentionally rendered as realistic bitmaps with grain/antialiasing
+// so users immediately experience real vectorization through the exact same pipeline.
+
+(function (global) {
+  function pseudoNoise(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function addPaperGrain(ctx, w, h, strength, specks, seed) {
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const rng = pseudoNoise(seed);
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rng() - 0.5) * strength;
+      d[i] = Math.min(255, Math.max(0, d[i] + n));
+      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+    }
+    ctx.putImageData(img, 0, 0);
+    // Tiny stray dust specks to showcase despeckle filtering.
+    ctx.fillStyle = '#383d39';
+    for (let i = 0; i < specks; i++) {
+      const sx = Math.floor(rng() * (w - 16)) + 8;
+      const sy = Math.floor(rng() * (h - 16)) + 8;
+      const r = 0.8 + rng() * 1.1;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawVariableStroke(ctx, pts, baseWidth, color) {
+    ctx.fillStyle = color;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0, w0] = pts[i];
+      const [x1, y1, w1] = pts[i + 1];
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const steps = Math.max(2, Math.ceil(dist * 1.4));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const x = x0 + (x1 - x0) * t;
+        const y = y0 + (y1 - y0) * t;
+        const r = (baseWidth * (w0 + (w1 - w0) * t)) * 0.5;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function cubicSamples(p0, p1, p2, p3, wStart, wEnd, count) {
+    const out = [];
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      const mt = 1 - t;
+      const x = mt ** 3 * p0[0] + 3 * mt ** 2 * t * p1[0] + 3 * mt * t ** 2 * p2[0] + t ** 3 * p3[0];
+      const y = mt ** 3 * p0[1] + 3 * mt ** 2 * t * p1[1] + 3 * mt * t ** 2 * p2[1] + t ** 3 * p3[1];
+      const w = wStart + (wEnd - wStart) * t;
+      out.push([x, y, w]);
+    }
+    return out;
+  }
+
+  function renderSignature(canvas) {
+    const w = 640;
+    const h = 320;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#f8f5ee';
+    ctx.fillRect(0, 0, w, h);
+
+    const ink = '#1f2622';
+    // Expressive cursive "TaiOne" fountain-pen signature
+    drawVariableStroke(ctx, cubicSamples([78, 128], [122, 102], [202, 86], [248, 92], 1.1, 0.85, 28), 9, ink);
+    drawVariableStroke(ctx, cubicSamples([166, 98], [150, 152], [134, 212], [116, 236], 1.25, 0.7, 30), 10, ink);
+    // "ai" loop
+    drawVariableStroke(ctx, [
+      ...cubicSamples([192, 178], [164, 152], [148, 208], [184, 202], 0.9, 1.05, 22),
+      ...cubicSamples([184, 202], [206, 198], [218, 166], [212, 196], 1.0, 0.75, 18),
+      ...cubicSamples([212, 196], [208, 216], [234, 206], [248, 178], 0.75, 0.9, 18)
+    ], 8.5, ink);
+    // Dot on "i"
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.ellipse(254, 146, 5.2, 4.2, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    // "O" grand oval
+    drawVariableStroke(ctx, [
+      ...cubicSamples([332, 104], [272, 98], [262, 198], [308, 214], 0.95, 1.2, 26),
+      ...cubicSamples([308, 214], [362, 226], [398, 138], [356, 106], 1.15, 0.85, 26),
+      ...cubicSamples([356, 106], [336, 94], [312, 114], [326, 128], 0.8, 0.55, 16)
+    ], 9.5, ink);
+    // "ne" tail
+    drawVariableStroke(ctx, [
+      ...cubicSamples([388, 184], [398, 150], [418, 194], [430, 172], 0.95, 0.85, 18),
+      ...cubicSamples([430, 172], [448, 144], [462, 204], [488, 194], 0.9, 0.75, 22),
+      ...cubicSamples([488, 194], [520, 184], [534, 148], [510, 152], 0.85, 0.95, 18),
+      ...cubicSamples([510, 152], [486, 156], [492, 206], [560, 196], 0.95, 0.45, 24)
+    ], 8.2, ink);
+    // Elegant flourish underline
+    drawVariableStroke(ctx, cubicSamples([102, 250], [248, 232], [420, 222], [562, 224], 1.0, 0.25, 40), 5.8, ink);
+
+    addPaperGrain(ctx, w, h, 18, 26, 20261226);
+    return { name: 'signature-sample', color: '#1f2622', transparent: true, smooth: 2, simplify: 1.2 };
+  }
+
+  function renderSeal(canvas) {
+    const w = 480;
+    const h = 480;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#faf6f0';
+    ctx.fillRect(0, 0, w, h);
+
+    const red = '#b23428';
+    ctx.strokeStyle = red;
+    ctx.fillStyle = red;
+    ctx.lineWidth = 28;
+    // Outer stone-carved rounded square border
+    const r = 34;
+    const pad = 74;
+    const size = w - pad * 2;
+    ctx.beginPath();
+    ctx.roundRect(pad, pad, size, size, r);
+    ctx.stroke();
+
+    // Inner stylized seal-script geometric glyph ("印 / TaiOne mark")
+    ctx.lineWidth = 24;
+    ctx.lineCap = 'square';
+    ctx.lineJoin = 'miter';
+
+    // Top crossbar + central vertical pillar
+    ctx.beginPath();
+    ctx.moveTo(148, 162);
+    ctx.lineTo(332, 162);
+    ctx.moveTo(240, 126);
+    ctx.lineTo(240, 354);
+    ctx.stroke();
+
+    // Left symmetric arch
+    ctx.beginPath();
+    ctx.moveTo(154, 214);
+    ctx.lineTo(206, 214);
+    ctx.lineTo(206, 286);
+    ctx.lineTo(154, 286);
+    ctx.lineTo(154, 344);
+    ctx.stroke();
+
+    // Right symmetric arch
+    ctx.beginPath();
+    ctx.moveTo(274, 214);
+    ctx.lineTo(326, 214);
+    ctx.lineTo(326, 336);
+    ctx.lineTo(274, 336);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Subtle distressed ink texture simulating hand-stamped vermilion pad
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const rng = pseudoNoise(99173);
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rng() - 0.5) * 26;
+      d[i] = Math.min(255, Math.max(0, d[i] + n));
+      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+      // Occasional tiny missing ink pinhole inside seal ink
+      if (d[i + 1] < 120 && rng() > 0.992) {
+        d[i] = 248;
+        d[i + 1] = 244;
+        d[i + 2] = 238;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return { name: 'seal-sample', color: '#b23428', transparent: true, smooth: 1, simplify: 0.8 };
+  }
+
+  function renderGeometry(canvas) {
+    const w = 520;
+    const h = 420;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#f5f4ef';
+    ctx.fillRect(0, 0, w, h);
+
+    // Clean modernist emblem (mountain/sun/bridge geometric icon)
+    ctx.fillStyle = '#1f2824';
+    // Outer ring
+    ctx.beginPath();
+    ctx.arc(260, 210, 148, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f5f4ef';
+    ctx.beginPath();
+    ctx.arc(260, 210, 118, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sun circle
+    ctx.fillStyle = '#1f2824';
+    ctx.beginPath();
+    ctx.arc(312, 152, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Twin geometric peaks
+    ctx.beginPath();
+    ctx.moveTo(132, 272);
+    ctx.lineTo(222, 142);
+    ctx.lineTo(272, 214);
+    ctx.lineTo(310, 184);
+    ctx.lineTo(388, 272);
+    ctx.closePath();
+    ctx.fill();
+
+    // Negative-space horizontal water band
+    ctx.fillStyle = '#f5f4ef';
+    ctx.fillRect(110, 240, 300, 14);
+    ctx.fillRect(110, 270, 300, 12);
+
+    // Slight crisp raster noise
+    addPaperGrain(ctx, w, h, 8, 6, 44217);
+    return { name: 'geometry-sample', color: '#345747', transparent: true, smooth: 1, simplify: 1.4 };
+  }
+
+  function createSample(kind) {
+    const canvas = document.createElement('canvas');
+    if (kind === 'seal') {
+      const meta = renderSeal(canvas);
+      return { canvas, ...meta };
+    }
+    if (kind === 'geometry') {
+      const meta = renderGeometry(canvas);
+      return { canvas, ...meta };
+    }
+    const meta = renderSignature(canvas);
+    return { canvas, ...meta };
+  }
+
+  global.SvgSamples = { createSample };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+'use strict';
+
 const el = id => document.getElementById(id);
-const storageKey = 'svg-trace.language';
+const STORAGE_LANG = 'svg-trace.language';
+const STORAGE_PREFS = 'svg-trace.prefs';
+const MAX_TRACE_DIM = 640;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 8;
+
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 let toastTimer = 0;
+
 function showToast(message, durationMs = 1800) {
   if (!toast) return;
   clearTimeout(toastTimer);
@@ -737,51 +3254,559 @@ function showToast(message, durationMs = 1800) {
     }
   }, durationMs);
 }
+
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
+try { choice ||= matchLanguage(localStorage.getItem(STORAGE_LANG)); } catch {}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t(key) {
+  const code = currentLang();
+  return messages[code]?.[key] || messages.en[key] || key;
+}
+
+el('version').textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' · Beta';
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
+  const code = currentLang();
+  const dict = messages[code] || messages.en;
   document.documentElement.lang = code;
   document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
-  language.options[0].textContent = t.auto;
+  document.title = t('appTitle');
+  language.options[0].textContent = dict.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) {
+    el(id).setAttribute('aria-label', dict[id]);
+  }
+  el('zoomIn').setAttribute('aria-label', t('zoomIn'));
+  el('zoomOut').setAttribute('aria-label', t('zoomOut'));
+  el('swatchInk').setAttribute('aria-label', t('colorInk'));
+  el('swatchSeal').setAttribute('aria-label', t('colorSeal'));
+  el('swatchNavy').setAttribute('aria-label', t('colorNavy'));
+  el('swatchForest').setAttribute('aria-label', t('colorForest'));
+  el('colorInput').setAttribute('aria-label', t('ctrlCustomColor'));
+  el('svgCode').setAttribute('aria-label', t('codeSummary'));
+  for (const node of document.querySelectorAll('[data-text]')) {
+    node.textContent = t(node.dataset.text);
+  }
   const fb = el('feedback');
   if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
     const params = new URLSearchParams({ app: 'svg-trace', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
+    if (choice) localStorage.setItem(STORAGE_LANG, choice);
+    else localStorage.removeItem(STORAGE_LANG);
   } catch {}
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
 el('help').onclick = () => dialog.showModal();
 translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+// Application state
+let hasCustomImage = false;
+let currentSample = 'signature';
+let sourceName = 'signature-sample';
+let workingImage = null; // { width, height, outputWidth, outputHeight, gray, autoThreshold }
+let lastResult = null;
+let traceRaf = 0;
+
+const state = {
+  threshold: 160,
+  smooth: 2,
+  simplify: 1.2,
+  color: '#1f2622',
+  transparent: true,
+  invert: false,
+  view: window.innerWidth < 680 ? 'vector' : 'split',
+  zoom: 1,
+  panX: 0,
+  panY: 0
+};
+
+function loadSavedViewPref() {
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFS);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved && typeof saved === 'object') {
+      if (typeof saved.transparent === 'boolean') state.transparent = saved.transparent;
+      if (typeof saved.view === 'string' && ['split', 'original', 'vector'].includes(saved.view)) {
+        state.view = saved.view;
+      }
+    }
+  } catch {}
+}
+
+function saveViewPref() {
+  try {
+    localStorage.setItem(STORAGE_PREFS, JSON.stringify({
+      transparent: state.transparent,
+      view: state.view
+    }));
+  } catch {}
+}
+
+loadSavedViewPref();
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  return (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + ' KB';
+}
+
+function syncControlsUI() {
+  el('thresholdRange').value = String(state.threshold);
+  el('thresholdVal').textContent = String(state.threshold);
+  el('smoothRange').value = String(state.smooth);
+  el('smoothVal').textContent = String(state.smooth);
+  el('simplifyRange').value = String(state.simplify);
+  el('simplifyVal').textContent = state.simplify.toFixed(1);
+  el('invertBtn').setAttribute('aria-pressed', String(state.invert));
+  el('colorHex').textContent = state.color.toLowerCase();
+  el('colorInput').value = state.color.toLowerCase();
+  for (const sw of document.querySelectorAll('.swatch')) {
+    sw.classList.toggle('active', sw.dataset.color.toLowerCase() === state.color.toLowerCase());
+  }
+  el('bgTransparent').classList.toggle('active', state.transparent);
+  el('bgTransparent').setAttribute('aria-pressed', String(state.transparent));
+  el('bgWhite').classList.toggle('active', !state.transparent);
+  el('bgWhite').setAttribute('aria-pressed', String(!state.transparent));
+  const vecVp = el('vecViewport');
+  vecVp.classList.toggle('checker', state.transparent);
+  vecVp.classList.toggle('solid-bg', !state.transparent);
+
+  el('previewGrid').dataset.mode = state.view;
+  for (const btn of document.querySelectorAll('[data-view]')) {
+    btn.classList.toggle('active', btn.dataset.view === state.view);
+    btn.setAttribute('aria-pressed', String(btn.dataset.view === state.view));
+  }
+  for (const chip of document.querySelectorAll('.chip')) {
+    chip.classList.toggle('active', !hasCustomImage && chip.dataset.sample === currentSample);
+  }
+  el('fileName').textContent = sourceName;
+  applyTransform();
+}
+
+function applyTransform() {
+  const tr = `translate(${state.panX.toFixed(1)}px, ${state.panY.toFixed(1)}px) scale(${state.zoom.toFixed(3)})`;
+  el('origLayer').style.transform = tr;
+  el('vecLayer').style.transform = tr;
+  el('zoomReadout').textContent = Math.round(state.zoom * 100) + '%';
+}
+
+function resetView() {
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+  applyTransform();
+}
+
+function setZoom(nextZoom) {
+  state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(nextZoom * 100) / 100));
+  if (state.zoom <= 1) {
+    state.panX = 0;
+    state.panY = 0;
+  }
+  applyTransform();
+}
+
+function ingestCanvas(srcCanvas, meta) {
+  const origW = srcCanvas.width;
+  const origH = srcCanvas.height;
+  if (!origW || !origH) return;
+
+  const scale = Math.min(1, MAX_TRACE_DIM / Math.max(origW, origH));
+  const w = Math.max(16, Math.round(origW * scale));
+  const h = Math.max(16, Math.round(origH * scale));
+
+  const origCanvas = el('origCanvas');
+  origCanvas.width = w;
+  origCanvas.height = h;
+  const ctx = origCanvas.getContext('2d', { willReadFrequently: true });
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(srcCanvas, 0, 0, w, h);
+
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const gray = SvgTracer.computeGrayscale(imageData.data, w, h);
+  const autoThreshold = Math.max(10, Math.min(245, SvgTracer.otsuThreshold(gray)));
+
+  workingImage = { width: w, height: h, outputWidth: origW, outputHeight: origH, gray, autoThreshold };
+  sourceName = meta.name || 'image';
+  hasCustomImage = Boolean(meta.custom);
+  if (meta.sample) currentSample = meta.sample;
+  state.threshold = autoThreshold;
+  state.invert = false;
+  if (typeof meta.smooth === 'number') state.smooth = meta.smooth;
+  if (typeof meta.simplify === 'number') state.simplify = meta.simplify;
+  if (typeof meta.color === 'string') state.color = meta.color;
+  if (typeof meta.transparent === 'boolean') state.transparent = meta.transparent;
+
+  resetView();
+  syncControlsUI();
+  runTrace();
+}
+
+function runTrace() {
+  if (!workingImage) return;
+  const t0 = performance.now();
+  const result = SvgTracer.traceImageData(
+    { width: workingImage.width, height: workingImage.height, data: null },
+    {
+      gray: workingImage.gray,
+      outputWidth: workingImage.outputWidth,
+      outputHeight: workingImage.outputHeight,
+      threshold: state.threshold,
+      smooth: state.smooth,
+      simplify: state.simplify,
+      invert: state.invert,
+      transparent: state.transparent,
+      color: state.color,
+      bgColor: '#ffffff'
+    }
+  );
+  const elapsed = Math.max(1, Math.round(performance.now() - t0));
+  lastResult = result;
+
+  // Render clean SVG via DOM parser to avoid arbitrary innerHTML risks.
+  const out = el('vecOutput');
+  const parser = new DOMParser();
+  const parsed = parser.parseFromString(result.svg, 'image/svg+xml');
+  const svgEl = parsed.documentElement;
+  if (svgEl && svgEl.nodeName.toLowerCase() === 'svg') {
+    out.replaceChildren(document.importNode(svgEl, true));
+  } else {
+    out.replaceChildren();
+  }
+
+  el('emptyNotice').hidden = result.paths > 0;
+  el('statPaths').textContent = String(result.paths);
+  el('statNodes').textContent = String(result.nodes);
+  el('statSize').textContent = formatBytes(result.bytes);
+  el('statTime').textContent = elapsed + ' ms';
+  el('svgCode').value = result.svg;
+}
+
+function scheduleTrace() {
+  if (traceRaf) cancelAnimationFrame(traceRaf);
+  traceRaf = requestAnimationFrame(() => {
+    traceRaf = 0;
+    runTrace();
+  });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && traceRaf) {
+    cancelAnimationFrame(traceRaf);
+    traceRaf = 0;
+  }
+});
+
+function loadSample(kind) {
+  const sample = SvgSamples.createSample(kind);
+  ingestCanvas(sample.canvas, {
+    name: sample.name,
+    sample: kind,
+    custom: false,
+    color: sample.color,
+    smooth: sample.smooth,
+    simplify: sample.simplify,
+    transparent: sample.transparent
+  });
+}
+
+function loadImageFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast(t('toastInvalidImage'));
+    return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => showToast(t('toastInvalidImage'));
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => showToast(t('toastInvalidImage'));
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width;
+      c.height = img.naturalHeight || img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const baseName = (file.name || 'image').replace(/\.[^.]+$/, '').slice(0, 60) || 'image';
+      ingestCanvas(c, {
+        name: baseName,
+        custom: true,
+        smooth: 2,
+        simplify: 1.2
+      });
+      showToast(t('toastLoaded'));
+    };
+    img.setAttribute('src', String(reader.result));
+  };
+  reader.readAsDataURL(file);
+}
+
+// Copy helper with safe clipboard fallback
+async function copyText(text, successMsg, failMsg) {
+  let ok = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch {
+      ok = false;
+    }
+  }
+  showToast(ok ? successMsg : failMsg);
+}
+
+function downloadSvgFile() {
+  if (!lastResult) return;
+  const blob = new Blob([lastResult.svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeName = (sourceName || 'vector').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'vector';
+  a.setAttribute('href', url);
+  a.download = safeName + '-vector.svg';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t('toastDownloaded'));
+}
+
+// Bind controls
+el('uploadBtn').onclick = () => el('fileInput').click();
+el('fileInput').onchange = e => {
+  const file = e.target.files?.[0];
+  if (file) loadImageFile(file);
+  e.target.value = '';
+};
+
+for (const sampleId of ['sampleSignature', 'sampleSeal', 'sampleGeometry']) {
+  const chip = el(sampleId);
+  chip.onclick = () => loadSample(chip.dataset.sample);
+}
+
+for (const viewId of ['viewSplit', 'viewOriginal', 'viewVector']) {
+  const btn = el(viewId);
+  btn.onclick = () => {
+    state.view = btn.dataset.view;
+    saveViewPref();
+    syncControlsUI();
+  };
+}
+
+el('zoomIn').onclick = () => setZoom(state.zoom * 1.4);
+el('zoomOut').onclick = () => setZoom(state.zoom / 1.4);
+el('zoomFit').onclick = () => resetView();
+
+el('thresholdRange').oninput = e => {
+  state.threshold = Number(e.target.value);
+  el('thresholdVal').textContent = String(state.threshold);
+  scheduleTrace();
+};
+el('autoThreshold').onclick = () => {
+  if (!workingImage) return;
+  state.threshold = workingImage.autoThreshold;
+  el('thresholdRange').value = String(state.threshold);
+  el('thresholdVal').textContent = String(state.threshold);
+  scheduleTrace();
+};
+el('invertBtn').onclick = () => {
+  state.invert = !state.invert;
+  el('invertBtn').setAttribute('aria-pressed', String(state.invert));
+  scheduleTrace();
+};
+
+el('smoothRange').oninput = e => {
+  state.smooth = Number(e.target.value);
+  el('smoothVal').textContent = String(state.smooth);
+  scheduleTrace();
+};
+el('simplifyRange').oninput = e => {
+  state.simplify = Number(e.target.value);
+  el('simplifyVal').textContent = state.simplify.toFixed(1);
+  scheduleTrace();
+};
+
+for (const swatchId of ['swatchInk', 'swatchSeal', 'swatchNavy', 'swatchForest']) {
+  const sw = el(swatchId);
+  sw.onclick = () => {
+    state.color = sw.dataset.color;
+    syncControlsUI();
+    scheduleTrace();
+  };
+}
+el('colorInput').oninput = e => {
+  state.color = e.target.value;
+  el('colorHex').textContent = state.color.toLowerCase();
+  for (const sw of document.querySelectorAll('.swatch')) {
+    sw.classList.toggle('active', sw.dataset.color.toLowerCase() === state.color.toLowerCase());
+  }
+  scheduleTrace();
+};
+
+el('bgTransparent').onclick = () => {
+  state.transparent = true;
+  saveViewPref();
+  syncControlsUI();
+  scheduleTrace();
+};
+el('bgWhite').onclick = () => {
+  state.transparent = false;
+  saveViewPref();
+  syncControlsUI();
+  scheduleTrace();
+};
+
+el('copySvg').onclick = () => {
+  if (!lastResult) return;
+  copyText(lastResult.svg, t('toastCopied'), t('toastCopyFail'));
+};
+el('downloadSvg').onclick = downloadSvgFile;
+
+el('resetBtn').onclick = () => {
+  if (!workingImage) return;
+  if (!hasCustomImage) {
+    loadSample(currentSample);
+    return;
+  }
+  state.threshold = workingImage.autoThreshold;
+  state.smooth = 2;
+  state.simplify = 1.2;
+  state.color = '#1f2622';
+  state.transparent = true;
+  state.invert = false;
+  resetView();
+  syncControlsUI();
+  runTrace();
+};
+
+el('shareTool').onclick = async () => {
+  const cleanUrl = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/svg-trace/'
+    : location.origin + location.pathname;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t('appTitle'), url: cleanUrl });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  copyText(cleanUrl, t('toastShareCopied'), cleanUrl);
+};
+
+// Synchronized pointer pan & wheel zoom on both viewports
+let activePointer = null;
+for (const vp of [el('origViewport'), el('vecViewport')]) {
+  vp.addEventListener('pointerdown', e => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    activePointer = { id: e.pointerId, x: e.clientX, y: e.clientY, px: state.panX, py: state.panY, vp };
+    vp.classList.add('dragging');
+    try { vp.setPointerCapture(e.pointerId); } catch {}
+  });
+  vp.addEventListener('pointermove', e => {
+    if (!activePointer || activePointer.id !== e.pointerId) return;
+    state.panX = activePointer.px + (e.clientX - activePointer.x);
+    state.panY = activePointer.py + (e.clientY - activePointer.y);
+    applyTransform();
+  });
+  const endPan = e => {
+    if (!activePointer || activePointer.id !== e.pointerId) return;
+    activePointer.vp.classList.remove('dragging');
+    activePointer = null;
+  };
+  vp.addEventListener('pointerup', endPan);
+  vp.addEventListener('pointercancel', endPan);
+  vp.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    setZoom(state.zoom * factor);
+  }, { passive: false });
+}
+
+// Drag-and-drop image files onto the stage or anywhere on window
+let dragDepth = 0;
+const dropOverlay = el('dropOverlay');
+function hasFiles(e) {
+  return [...(e.dataTransfer?.types || [])].includes('Files');
+}
+window.addEventListener('dragenter', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  dropOverlay.hidden = false;
+});
+window.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+});
+window.addEventListener('dragleave', e => {
+  if (!hasFiles(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) dropOverlay.hidden = true;
+});
+window.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  dropOverlay.hidden = true;
+  const file = e.dataTransfer?.files?.[0];
+  if (file) loadImageFile(file);
+});
+
+// Paste image directly from clipboard (Ctrl+V / Cmd+V)
+window.addEventListener('paste', e => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type && item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) {
+        loadImageFile(file);
+        break;
+      }
+    }
+  }
+});
+
+// Load built-in signature sample on first open for 1-second instant delight.
+loadSample('signature');
 </script>
 </body>
 </html>

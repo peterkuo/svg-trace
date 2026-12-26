@@ -22,4 +22,7 @@
 
 ## 本專案特有需求
 
-由接手 AI 依需求填入。
+- 產品為通用型純本機點陣圖轉 SVG 向量描圖器（`svg-trace`），非硬地區限定 App，公開清單不加 `data-region`。
+- `v001 · Beta` 階段頁首顯示 `v001 · Beta · by TaiOne` 純文字；`version.js` 維持標準格式 `const RELEASE = 'v001';`。
+- Beta 期介面完整提供 `zh-TW` 與 `en` 並安全回退其餘 16 語系；`tools/directory-names.json` 已填齊 18 語系簡短名稱。
+- 離線單檔與歷史封存嚴格維持 `/(?:href|src)\s*=/i` 防護（僅放行 `#feedback` 精確前綴 `https://peterkuo.github.io/webApps/feedback/`）；JS 中動態設定 `img`/`a` 屬性請使用 `setAttribute`。

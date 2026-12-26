@@ -1,8 +1,8 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Guard updates so an uploaded image in progress is not discarded mid-session.
 function canApplyUpdate() {
-  return count === 0;
+  return typeof hasCustomImage === 'boolean' ? !hasCustomImage : true;
 }
 
 const installedMode = navigator.standalone === true ||

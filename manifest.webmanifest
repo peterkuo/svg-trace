@@ -1,6 +1,6 @@
 {
-  "name": "svg-trace",
-  "short_name": "svg-trace",
+  "name": "SVG Vectorizer",
+  "short_name": "SVG Trace",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
