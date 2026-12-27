@@ -89,3 +89,5 @@ node tools/stability-smoke.mjs svg-trace --wait 180
 - **正式網址**：https://peterkuo.github.io/svg-trace/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs svg-trace --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+- 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
